@@ -1,0 +1,10 @@
+{
+  "name": "fozol-bot",
+  "private": true,
+  "scripts": {
+    "start": "node run.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}
