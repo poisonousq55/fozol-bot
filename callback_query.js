@@ -6,8 +6,8 @@ const TTL = 2592000;
 
 function randomId() {
   let t = '';
-  while (t.length < 16) t += Math.random().toString(36).slice(2);
-  return t.slice(0, 16);
+  while (t.length < 12) t += Math.random().toString(36).slice(2);
+  return t.slice(0, 12);
 }
 
 async function makeLink(user) {
@@ -21,7 +21,7 @@ async function makeLink(user) {
 
   const me = await api.getMe();
   const label = user.username || String(user.id);
-  return `https://t.me/${me.username}?start=${label}_fozol_yab_${token}`;
+  return `https://t.me/${me.username}?start=${label}_f_${token}`;
 }
 
 export default async function (q) {
@@ -41,7 +41,7 @@ export default async function (q) {
 
   if (q.data === 'cancel') return answer('باشه، چیزی فرستاده نشد');
 
-  const m = q.data?.match(/^(sorry|yes|no):([a-z0-9]{16})$/);
+  const m = q.data?.match(/^(sorry|yes|no):([a-z0-9]{12})$/);
   if (!m) return answer();
 
   const [, action, id] = m;
