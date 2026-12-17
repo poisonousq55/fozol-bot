@@ -35,7 +35,6 @@ async function report(token, user) {
   };
   await kv.set(`case:${caseId}`, c, { ttl: TTL });
 
-  // پیام به صاحب لینک
   try {
     await api.sendMessage({
       chat_id: c.owner,
@@ -48,42 +47,7 @@ async function report(token, user) {
     return api.sendMessage({ chat_id, text: 'صاحب این لینک الان در دسترس نیست' });
   }
 
-  // پیام به فوضول
   return api.sendMessage({
     chat_id,
     parse_mode: 'HTML',
-    text: `کاربر ${esc(c.victimName)} شما در دام فوضول یاب ${esc(c.ownerName)} شدید\nاین شخص میتونه بیاد پیویت الاسکارو خراب بکنه رو کله ی شما\nتا زمانی که نیومده پیوی سریعا از طریق دکمه ی زیر از او معذرت بخواهید`,
-    reply_markup: {
-      inline_keyboard: [[{ text: '🙏 معذرت خواهی', callback_data: `sorry:${caseId}` }]]
-    },
-  });
-}
-
-export default async function (message) {
-  if (message.chat.type !== 'private' || !message.from) return;
-
-  const chat_id = message.chat.id;
-  const user = message.from;
-  const match = message.text?.match(/^\/start(?:\s+(\S+))?$/);
-  const payload = match?.[1];
-
-  // استارت بدون لینک
-  if (!payload) {
-    return api.sendMessage({
-      chat_id,
-      parse_mode: 'HTML',
-      text: `کاربر ${esc(fullName(user))} خوش اومدی به ربات فوضول یاب 🌠\n\nبا ساخت لینک میتونی لینکتو توی بایو بذاری و کسی غیر از خودت بهش کیلیک کنه گذارش برات میاد میتونی آیدی و اسم طرف رو ببینی 😉`,
-      reply_markup: {
-        inline_keyboard: [[{ text: '🔗 ساخت لینک', callback_data: 'make' }]]
-      },
-    });
-  }
-
-  // وقتی روی لینک کلیک شده → مستقیم گزارش
-  const token = payload.match(/_([a-z0-9]{16})$/)?.[1];
-  if (!token) {
-    return api.sendMessage({ chat_id, text: 'این لینک معتبر نیست ❌' });
-  }
-
-  return report(token, user);
-}
+    text: 
