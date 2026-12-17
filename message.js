@@ -2,6 +2,52 @@ import { api, kv } from 'sdk';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(' ') || 'کاربر';
+const TTL = 2592000;
+
+function randomId() {
+  let t = '';
+  while (t.length < 16) t += Math.random().toString(36).slice(2);
+  return t.slice(0, 16);
+}
+
+async function report(token, user) {
+  const chat_id = user.id;
+  const owner = await kv.get(`link:${token}`, { consistent: true });
+  if (!owner?.id) {
+    return api.sendMessage({ chat_id, text: 'این لینک معتبر نیست ❌' });
+  }
+  if (owner.id === user.id) {
+    return api.sendMessage({ chat_id, text: 'این لینک خودته 😄' });
+  }
+
+  const seenKey = `seen:${owner.id}:${user.id}`;
+  if (!(await kv.add(seenKey, 1, { ttl: 60 }))) {
+    return api.sendMessage({ chat_id, text: 'همین الان گزارشت رفته فوضول 😂' });
+  }
+
+  const caseId = randomId();
+  const c = { owner: owner.id, ownerName: owner.name, victim: user.id, victimName: fullName(user) };
+  await kv.set(`case:${caseId}`, c, { ttl: TTL });
+
+  try {
+    await api.sendMessage({
+      chat_id: c.owner,
+      parse_mode: 'HTML',
+      text: `کاربر ${esc(c.ownerName)} عزیز یک فوضول شناسایی شد 🥳\n\nآیدی کاربر شناسایی شده: <code>${c.victim}</code>\n\nاسم کاربر شناسایی شده: <a href="tg://user?id=${c.victim}">${esc(c.victimName)}</a>\n\nیوزرنیم کاربر شناسایی شده: ${user.username ? '@' + user.username : 'نداره'}`,
+    });
+  } catch (e) {
+    console.error(e);
+    await kv.delete(seenKey);
+    return api.sendMessage({ chat_id, text: 'صاحب این لینک الان در دسترس نیست' });
+  }
+
+  return api.sendMessage({
+    chat_id,
+    parse_mode: 'HTML',
+    text: `کاربر ${esc(c.victimName)} شما در دام فوضول یاب ${esc(c.ownerName)} شدید 😈\nاین شخص میتونه بیاد پیویت الاسکارو خراب بکنه رو کله ی شما\nتا زمانی که نیومده پیوی سریعا از طریق دکمه ی زیر از او معضرت بخواهید`,
+    reply_markup: { inline_keyboard: [[{ text: '🙏 معضرت خواهی', callback_data: `sorry:${caseId}` }]] },
+  });
+}
 
 export default async function (message) {
   if (message.chat.type !== 'private' || !message.from) return;
@@ -21,17 +67,10 @@ export default async function (message) {
   }
 
   const token = payload.match(/_([a-z0-9]{16})$/)?.[1];
-  const owner = token ? await kv.get(`link:${token}`, { consistent: true }) : null;
+  if (!token) {
+    return api.sendMessage({ chat_id, text: 'این لینک معتبر نیست ❌' });
+  }
 
-  if (!owner) return api.sendMessage({ chat_id, text: 'این لینک معتبر نیست ❌' });
-  if (owner.id === user.id) return api.sendMessage({ chat_id, text: 'این لینک خودته 😄' });
-
-  return api.sendMessage({
-    chat_id,
-    text: '🕵️ این یه لینک فوضول یابه!\nاگه ادامه بدی، اسم و آیدی و یوزرنیمت برای سازنده ی لینک فرستاده میشه.',
-    reply_markup: { inline_keyboard: [
-      [{ text: '👀 ادامه میدم', callback_data: `go:${token}` }],
-      [{ text: '❌ بیخیال', callback_data: 'cancel' }],
-    ] },
-  });
+  // مستقیم گزارش می‌فرسته (بدون دکمه تأیید)
+  return report(token, user);
 }
