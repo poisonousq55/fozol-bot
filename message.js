@@ -6,8 +6,8 @@ const TTL = 2592000;
 
 function randomId() {
   let t = '';
-  while (t.length < 16) t += Math.random().toString(36).slice(2);
-  return t.slice(0, 16);
+  while (t.length < 12) t += Math.random().toString(36).slice(2);
+  return t.slice(0, 12);
 }
 
 async function report(token, user) {
@@ -76,7 +76,7 @@ export default async function (message) {
     });
   }
 
-  const token = payload.match(/_([a-z0-9]{16})$/)?.[1];
+  const token = payload.match(/_([a-z0-9]{12})$/)?.[1];
   if (!token) {
     return api.sendMessage({ chat_id, text: 'این لینک معتبر نیست ❌' });
   }
