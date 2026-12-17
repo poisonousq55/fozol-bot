@@ -44,7 +44,7 @@ globalThis.__sdk = {
 };
 
 async function load(type) {
-  const src = fs.readFileSync(path.join(root, 'tgcloud', 'handlers', `${type}.js`), 'utf8')
+  const src = fs.readFileSync([path.join(root, `${type}.js`), path.join(root, 'tgcloud', 'handlers', `${type}.js`)].find((f) => fs.existsSync(f)) ?? path.join(root, `${type}.js`), 'utf8')
     .replace(/import\s*\{[^}]*\}\s*from\s*['"]sdk['"];?/, 'const { api, kv } = globalThis.__sdk;');
   return (await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'))).default;
 }
@@ -53,7 +53,7 @@ const types = ['message', 'callback_query'];
 const handlers = {};
 for (const t of types) {
   try { handlers[t] = await load(t); } catch (e) {
-    console.error(`مشکل تو tgcloud/handlers/${t}.js :`, e.message);
+    console.error(`مشکل تو ${t}.js :`, e.message);
     process.exit(1);
   }
 }
